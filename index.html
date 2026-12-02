@@ -1,18 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru">
-<script>
-(function () {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR || !/Android|SamsungBrowser/i.test(navigator.userAgent)) return;
-  const origStart = SR.prototype.start;
-  SR.prototype.start = function () {
-    this.continuous = false;
-    this.interimResults = false;
-    return origStart.apply(this, arguments);
-  };
-})();
-</script>
-  <head>
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>LucidLog — Голосовой эзотерический дневник снов</title>
