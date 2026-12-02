@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>LucidLog — Голосовой эзотерический дневник снов</title>
+
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#0F0E1D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LucidLog" />
+  <meta name="description" content="Эзотерический дневник снов на границе ночи и утренней ясности. Голосовой ввод и персональный ИИ-разбор прямо в браузере." />
+
+  <!-- Inline SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F0E1D'/%3E%3Ccircle cx='32' cy='32' r='26' fill='none' stroke='%23534B7A' stroke-width='1.5' stroke-dasharray='4 4'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23D4A853' stroke-width='1.2' opacity='0.7'/%3E%3Cpath d='M36 18C27 19.5 21 27 22.5 36C23.5 42.5 29 47.5 36 48.5C30 44.5 27 38.5 27 32.5C27 26.5 30 21 36 18Z' fill='%23D4A853'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Cormorant Garamond & Manrope -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            night: {
+              950: '#0F0E1D',
+              900: '#18162E',
+              800: '#231F42',
+              700: '#312B59',
+            },
+            gold: {
+              400: '#EAC87A',
+              500: '#D4A853',
+              600: '#B58934',
+            },
+            cream: {
+              100: '#F6F3EB',
+              300: '#A9A3BE',
+            }
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['Manrope', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #090814;
+      color: #F6F3EB;
+      font-family: 'Manrope', system-ui, sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* Desktop starry backdrop */
+    .star-bg {
+      background-color: #090814;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(76, 61, 143, 0.25) 0%, transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(212, 168, 83, 0.12) 0%, transparent 45%),
+        radial-gradient(1.5px 1.5px at 15% 30%, rgba(246, 243, 235, 0.45), transparent),
+        radial-gradient(1px 1px at 85% 22%, rgba(234, 200, 122, 0.5), transparent),
+        radial-gradient(1.5px 1.5px at 72% 82%, rgba(246, 243, 235, 0.35), transparent),
+        radial-gradient(1px 1px at 28% 78%, rgba(234, 200, 122, 0.4), transparent);
+    }
+
+    /* App shell */
+    .app-shell {
+      background: linear-gradient(180deg, #0F0E1D 0%, #16142B 55%, #121024 100%);
+      position: relative;
+      min-height: 100dvh;
+    }
+
+    @media (min-width: 520px) {
+      .app-shell {
+        min-height: calc(100dvh - 32px);
+        max-height: 920px;
+        margin: 16px auto;
+        border-radius: 32px;
+        border: 1px solid rgba(212, 168, 83, 0.24);
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(83, 75, 122, 0.2);
+        overflow: hidden;
+      }
+    }
+
+    /* Custom subtle scrollbar */
+    .scroll-area::-webkit-scrollbar {
+      width: 4px;
+    }
+    .scroll-area::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scroll-area::-webkit-scrollbar-thumb {
+      background: rgba(212, 168, 83, 0.25);
+      border-radius: 999px;
+    }
+
+    /* Record button pulse */
+    @keyframes moonPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(212, 168, 83, 0.32), 0 0 32px rgba(96, 80, 170, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 0 18px rgba(212, 168, 83, 0), 0 0 44px rgba(212, 168, 83, 0.25);
+      }
+    }
+
+    @keyframes recordingRing {
+      0% {
+        transform: scale(1);
+        opacity: 0.8;
+      }
+      100% {
+        transform: scale(1.55);
+        opacity: 0;
+      }
+    }
+
+    .btn-moon-idle {
+      animation: moonPulse 3.4s infinite ease-in-out;
+    }
+
+    .recording-ripple {
+      animation: recordingRing 1.6s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* Soundwave bars */
+    @keyframes waveBar {
+      0%, 100% { height: 6px; opacity: 0.5; }
+      50% { height: 24px; opacity: 1; }
+    }
+
+    .wave-bar {
+      width: 3px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #EAC87A, #D4A853);
+      animation: waveBar 0.9s infinite ease-in-out;
+    }
+
+    /* Tab fade transition */
+    .tab-panel {
+      display: none;
+      animation: fadeSlide 0.28s ease-out;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Glass card */
+    .glass-card {
+      background: rgba(24, 22, 46, 0.78);
+      border: 1px solid rgba(169, 163, 190, 0.14);
+      backdrop-filter: blur(12px);
+    }
+
+    .gold-border-card {
+      background: linear-gradient(145deg, rgba(35, 31, 66, 0.92), rgba(24, 22, 46, 0.96));
+      border: 1px solid rgba(212, 168, 83, 0.35);
+    }
+
+    /* Processing step transition */
+    .step-item {
+      transition: all 0.35s ease;
+    }
+  </style>
+</head>
+<body class="star-bg flex items-center justify-center">
+
+  <!-- Main Mobile-First PWA Container -->
+  <div class="app-shell w-full max-w-[480px] flex flex-col justify-between relative">
+
+    <!-- Ambient top glow -->
+    <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-60 rounded-full bg-indigo-700/20 blur-3xl"></div>
+
+    <!-- HEADER -->
+    <header class="relative z-20 flex items-center justify-between px-5 pt-4 pb-3 border-b border-white/5 bg-night-950/75 backdrop-blur-md">
+      <div class="flex items-center gap-2.5">
+        <!-- Minimalist Crescent SVG Logo -->
+        <svg class="w-9 h-9 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="32" cy="32" r="29" stroke="#5B5288" stroke-width="1.3" stroke-dasharray="4 4" />
+          <circle cx="32" cy="32" r="22" stroke="#D4A853" stroke-width="1" stroke-opacity="0.65" />
+          <circle cx="32" cy="32" r="16" fill="#231F42" />
+          <path d="M36 20C28.5 21.3 23.5 27.6 24.7 35C25.6 40.7 30.3 44.8 36 45.8C31 42.6 28.4 37.6 28.4 32.5C28.4 27.2 31 22.4 36 20Z" fill="#EAC87A" />
+        </svg>
+        <div>
+          <h1 class="font-serif text-2xl font-semibold tracking-wide text-cream-100 leading-none">LucidLog</h1>
+          <p class="text-[10px] uppercase tracking-[0.18em] text-gold-500/90 mt-0.5">Дневник снов</p>
+        </div>
+      </div>
+
+      <!-- Clickable Tariff Badge -->
+      <button id="tariffBadgeBtn" type="button" onclick="openTariffModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-gold-500/40 bg-night-800/90 text-gold-400 hover:bg-night-700 transition active:scale-95">
+        <span class="w-1.5 h-1.5 rounded-full bg-gold-400"></span>
+        <span id="tariffBadgeText">3 разбора</span>
+      </button>
+    </header>
+
+    <!-- SCROLLABLE MAIN CONTENT -->
+    <main class="scroll-area relative z-10 flex-1 overflow-y-auto px-5 pt-4 pb-24">
+
+      <!-- ==================== TAB 1: ЗАПИСЬ ==================== -->
+      <section id="tab-record" class="tab-panel active">
+        <!-- Live Time Subtitle -->
+        <div class="text-center mb-5">
+          <p id="liveTimeSubtitle" class="text-xs tracking-wide text-cream-300">
+            Граница ночи и утренней ясности • 06:42
+          </p>
+          <h2 class="font-serif text-2xl sm:text-[26px] font-semibold text-cream-100 mt-1">
+            Успейте сохранить сон
+          </h2>
+        </div>
+
+        <!-- Central Voice Record Control -->
+        <div class="flex flex-col items-center justify-center my-4">
+          <div class="relative flex items-center justify-center">
+            <!-- Recording Ripples (hidden when idle) -->
+            <div id="recRipple1" class="hidden absolute w-28 h-28 rounded-full border border-gold-400/60 recording-ripple"></div>
+            <div id="recRipple2" class="hidden absolute w-28 h-28 rounded-full border border-gold-500/40 recording-ripple" style="animation-delay: 0.7s;"></div>
+
+            <button id="recordBtn" type="button" onclick="toggleRecording()" aria-label="Записать сон голосом" class="btn-moon-idle relative z-10 w-28 h-28 rounded-full bg-gradient-to-br from-night-800 via-night-900 to-night-950 border-2 border-gold-500/75 flex flex-col items-center justify-center gap-1 text-gold-400 transition-transform active:scale-95 focus:outline-none">
+              <svg id="micIcon" class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" x2="12" y1="19" y2="22" />
+              </svg>
+              <svg id="stopIcon" class="hidden w-8 h-8 text-rose-400" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="6" width="12" height="12" rx="3" />
+              </svg>
+              <span id="recordBtnLabel" class="text-[11px] font-medium tracking-wide text-cream-100/90">Говорить</span>
+            </button>
+          </div>
+
+          <!-- Animated Soundwave (visible while recording) -->
+          <div id="soundWave" class="hidden items-center justify-center gap-1.5 h-8 mt-3">
+            <span class="wave-bar" style="animation-delay: 0.0s;"></span>
+            <span class="wave-bar" style="animation-delay: 0.15s;"></span>
+            <span class="wave-bar" style="animation-delay: 0.3s;"></span>
+            <span class="wave-bar" style="animation-delay: 0.45s;"></span>
+            <span class="wave-bar" style="animation-delay: 0.2s;"></span>
+            <span class="wave-bar" style="animation-delay: 0.35s;"></span>
+            <span class="wave-bar" style="animation-delay: 0.1s;"></span>
+          </div>
+
+          <!-- Status / Fallback hint -->
+          <p id="speechStatus" class="text-xs text-cream-300 mt-3 text-center min-h-[18px]">
+            Нажмите и расскажите сон спросонья или введите текст ниже
+          </p>
+        </div>
+
+        <!-- Dream Textarea -->
+        <div class="glass-card rounded-2xl p-3.5 mb-3.5 focus-within:border-gold-500/50 transition">
+          <textarea id="dreamInput" rows="4" placeholder="Например: «Шла по стеклянной лестнице над ночным морем и нашла старый ключ...»" class="w-full bg-transparent text-sm text-cream-100 placeholder-cream-300/60 resize-none focus:outline-none leading-relaxed"></textarea>
+          <div class="flex items-center justify-between pt-2 mt-1 border-t border-white/5">
+            <span id="charCount" class="text-[11px] text-cream-300/70">0 символов</span>
+            <button type="button" onclick="clearDreamInput()" class="text-[11px] text-cream-300 hover:text-gold-400 transition">Очистить</button>
+          </div>
+        </div>
+
+        <!-- Quick Demo Examples (for Jury / Noisy Hall) -->
+        <div class="mb-4">
+          <p class="text-[11px] uppercase tracking-[0.12em] text-cream-300/80 mb-2">Быстрый пример для теста</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="fillExample(0)" class="px-3 py-1.5 rounded-full text-xs bg-night-800/90 border border-white/10 text-cream-100/90 hover:border-gold-500/50 hover:text-gold-400 transition active:scale-95">
+              ✨ Стеклянная лестница и ключ
+            </button>
+            <button type="button" onclick="fillExample(1)" class="px-3 py-1.5 rounded-full text-xs bg-night-800/90 border border-white/10 text-cream-100/90 hover:border-gold-500/50 hover:text-gold-400 transition active:scale-95">
+              🌲 Тёмный лес и опоздание
+            </button>
+            <button type="button" onclick="fillExample(2)" class="px-3 py-1.5 rounded-full text-xs bg-night-800/90 border border-white/10 text-cream-100/90 hover:border-gold-500/50 hover:text-gold-400 transition active:scale-95">
+              🌧️ Полёт над городом
+            </button>
+          </div>
+        </div>
+
+        <!-- Mood Selector -->
+        <div class="mb-5">
+          <p class="text-[11px] uppercase tracking-[0.12em] text-cream-300/80 mb-2">Состояние после пробуждения</p>
+          <div id="moodChips" class="flex flex-wrap gap-2">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+
+        <!-- Primary Action Button -->
+        <button type="button" onclick="startDreamAnalysis()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-gold-600 via-gold-500 to-gold-400 text-night-950 font-bold text-sm tracking-wide shadow-lg shadow-gold-500/20 hover:brightness-105 transition active:scale-[0.98] flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+          </svg>
+          <span>Расшифровать сон</span>
+        </button>
+      </section>
+
+      <!-- ==================== TAB 2: ДНЕВНИК ==================== -->
+      <section id="tab-diary" class="tab-panel">
+        <div class="flex items-end justify-between mb-4">
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.14em] text-gold-500">Архив памяти</p>
+            <h2 class="font-serif text-2xl font-semibold text-cream-100">Личный дневник снов</h2>
+          </div>
+          <span id="diaryCountBadge" class="text-xs text-cream-300">2 записи</span>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="glass-card rounded-2xl p-2.5 mb-3 flex items-center gap-2">
+          <svg class="w-4 h-4 text-cream-300 ml-1 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+          </svg>
+          <input id="diarySearchInput" type="text" oninput="renderDiary()" placeholder="Поиск по тексту или символу..." class="w-full bg-transparent text-xs text-cream-100 placeholder-cream-300/60 focus:outline-none py-1" />
+        </div>
+
+        <div id="diaryMoodFilter" class="flex gap-1.5 overflow-x-auto pb-2 mb-3">
+          <!-- Rendered via JS -->
+        </div>
+
+        <!-- Dream List -->
+        <div id="diaryList" class="space-y-3">
+          <!-- Rendered via JS -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: АНАЛИТИКА ==================== -->
+      <section id="tab-analytics" class="tab-panel">
+        <div class="mb-4">
+          <p class="text-[11px] uppercase tracking-[0.14em] text-gold-500">Эмоциональные циклы</p>
+          <h2 class="font-serif text-2xl font-semibold text-cream-100">Аналитика сновидений</h2>
+        </div>
+
+        <!-- Top Metrics -->
+        <div class="grid grid-cols-3 gap-2.5 mb-4">
+          <div class="glass-card rounded-2xl p-3 text-center">
+            <p class="text-[10px] uppercase tracking-wider text-cream-300">Снов в памяти</p>
+            <p id="statTotalDreams" class="font-serif text-2xl font-bold text-gold-400 mt-1">0</p>
+          </div>
+          <div class="glass-card rounded-2xl p-3 text-center">
+            <p class="text-[10px] uppercase tracking-wider text-cream-300">Главный образ</p>
+            <p id="statTopSymbol" class="text-xs font-semibold text-cream-100 mt-2 truncate">—</p>
+          </div>
+          <div class="glass-card rounded-2xl p-3 text-center">
+            <p class="text-[10px] uppercase tracking-wider text-cream-300">Ведущий фон</p>
+            <p id="statTopMood" class="text-xs font-semibold text-cream-100 mt-2 truncate">—</p>
+          </div>
+        </div>
+
+        <!-- Emotion Distribution Chart -->
+        <div class="glass-card rounded-2xl p-4 mb-4">
+          <h3 class="font-serif text-lg font-semibold text-cream-100 mb-3">Распределение состояний</h3>
+          <div id="moodBarsContainer" class="space-y-2.5">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+
+        <!-- Recurring Symbols Cloud -->
+        <div class="glass-card rounded-2xl p-4 mb-4">
+          <h3 class="font-serif text-lg font-semibold text-cream-100 mb-3">Повторяющиеся символы</h3>
+          <div id="symbolsCloud" class="flex flex-wrap gap-2">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+
+        <!-- Cycle Summary -->
+        <div class="gold-border-card rounded-2xl p-4">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-gold-400">✦</span>
+            <h3 class="font-serif text-lg font-semibold text-gold-400">Сводка цикла</h3>
+          </div>
+          <p id="cycleSummaryText" class="text-xs text-cream-100/90 leading-relaxed">
+            Запишите хотя бы один сон, чтобы увидеть динамику ваших символов и эмоций.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- FIXED BOTTOM NAVIGATION -->
+    <nav class="relative z-20 grid grid-cols-3 border-t border-white/10 bg-night-950/90 backdrop-blur-lg px-2 py-2">
+      <button type="button" data-tab="record" onclick="switchTab('record')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gold-400 transition">
+        <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+          <line x1="12" x2="12" y1="19" y2="22" />
+        </svg>
+        <span class="text-[11px] font-semibold">Запись</span>
+      </button>
+
+      <button type="button" data-tab="diary" onclick="switchTab('diary')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-cream-300 hover:text-cream-100 transition">
+        <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+        </svg>
+        <span class="text-[11px] font-semibold">Дневник</span>
+      </button>
+
+      <button type="button" data-tab="analytics" onclick="switchTab('analytics')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-cream-300 hover:text-cream-100 transition">
+        <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v18h18" />
+          <path d="m19 9-5 5-4-4-3 3" />
+        </svg>
+        <span class="text-[11px] font-semibold">Аналитика</span>
+      </button>
+    </nav>
+
+    <!-- ==================== OVERLAY: 4-STAGE PROCESSING ==================== -->
+    <div id="processingOverlay" class="hidden absolute inset-0 z-40 bg-night-950/95 backdrop-blur-xl flex flex-col items-center justify-center px-7">
+      <div class="w-16 h-16 mb-5 relative flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full border-2 border-gold-500/25 border-t-gold-400 animate-spin"></div>
+        <span class="text-2xl text-gold-400">☽</span>
+      </div>
+      <h3 class="font-serif text-2xl font-semibold text-cream-100 mb-1">ИИ-разбор сна</h3>
+      <p class="text-xs text-cream-300 mb-6">Анализируем образы и личную историю</p>
+
+      <div class="w-full max-w-xs space-y-3">
+        <div id="procStep1" class="step-item flex items-center gap-3 p-3 rounded-xl bg-night-900/60 border border-white/5 opacity-40">
+          <span class="text-xs font-bold text-gold-400">01</span>
+          <span class="text-xs text-cream-100">Захват и очистка утренней речи</span>
+        </div>
+        <div id="procStep2" class="step-item flex items-center gap-3 p-3 rounded-xl bg-night-900/60 border border-white/5 opacity-40">
+          <span class="text-xs font-bold text-gold-400">02</span>
+          <span class="text-xs text-cream-100">Выделение символов и архетипов</span>
+        </div>
+        <div id="procStep3" class="step-item flex items-center gap-3 p-3 rounded-xl bg-night-900/60 border border-white/5 opacity-40">
+          <span class="text-xs font-bold text-gold-400">03</span>
+          <span class="text-xs text-cream-100">Поиск связей с прошлыми снами</span>
+        </div>
+        <div id="procStep4" class="step-item flex items-center gap-3 p-3 rounded-xl bg-night-900/60 border border-white/5 opacity-40">
+          <span class="text-xs font-bold text-gold-400">04</span>
+          <span class="text-xs text-cream-100">Формирование карточки смыслов</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: КАРТОЧКА СМЫСЛОВ ==================== -->
+    <div id="resultModal" class="hidden absolute inset-0 z-30 bg-night-950/95 backdrop-blur-lg flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.16em] text-gold-500">Карточка смыслов</p>
+          <p id="resDateTime" class="text-xs text-cream-300 mt-0.5">—</p>
+        </div>
+        <button type="button" onclick="closeResultModal()" class="w-8 h-8 rounded-full bg-night-800 text-cream-300 hover:text-cream-100 flex items-center justify-center transition">
+          ✕
+        </button>
+      </div>
+
+      <div id="resultBody" class="scroll-area flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-white/10 bg-night-950/90 flex gap-2.5">
+        <button type="button" onclick="copyCurrentResult()" class="flex-1 py-2.5 px-3 rounded-xl bg-night-800 border border-gold-500/35 text-gold-400 text-xs font-semibold hover:bg-night-700 transition active:scale-95">
+          Скопировать разбор
+        </button>
+        <button type="button" onclick="goToDiaryFromResult()" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-gold-600 to-gold-400 text-night-950 text-xs font-bold hover:brightness-105 transition active:scale-95">
+          Перейти в дневник
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: ТАРИФЫ FREEMIUM ==================== -->
+    <div id="tariffModal" class="hidden absolute inset-0 z-50 bg-night-950/95 backdrop-blur-lg flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.16em] text-gold-500">Подписка LucidLog</p>
+          <h3 class="font-serif text-xl font-semibold text-cream-100">Тарифы и доступ</h3>
+        </div>
+        <button type="button" onclick="closeTariffModal()" class="w-8 h-8 rounded-full bg-night-800 text-cream-300 hover:text-cream-100 flex items-center justify-center transition">
+          ✕
+        </button>
+      </div>
+
+      <div class="scroll-area flex-1 overflow-y-auto px-5 py-4 space-y-3">
+        <!-- Plan 1: Free -->
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-1">
+            <h4 class="font-semibold text-sm text-cream-100">Бесплатный старт</h4>
+            <span class="font-serif text-xl font-bold text-cream-100">0 ₽</span>
+          </div>
+          <p class="text-xs text-cream-300">3 бесплатных ИИ-разбора и базовый дневник снов.</p>
+        </div>
+
+        <!-- Plan 2: Monthly -->
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-1">
+            <h4 class="font-semibold text-sm text-cream-100">Полная подписка</h4>
+            <span class="font-serif text-xl font-bold text-cream-100">290 ₽ <span class="text-xs font-sans font-normal text-cream-300">/ мес</span></span>
+          </div>
+          <p class="text-xs text-cream-300">Безлимит голосовых разборов, контекстная память и аналитика циклов.</p>
+        </div>
+
+        <!-- Plan 3: Yearly (Gold Highlight) -->
+        <div class="gold-border-card rounded-2xl p-4 relative">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gold-500 text-night-950 mb-2">
+            Выгода 490 ₽ • 249 ₽/мес
+          </span>
+          <div class="flex items-center justify-between mb-1">
+            <h4 class="font-semibold text-sm text-gold-400">Годовой план</h4>
+            <span class="font-serif text-2xl font-bold text-cream-100">2 990 ₽ <span class="text-xs font-sans font-normal text-cream-300">/ год</span></span>
+          </div>
+          <p class="text-xs text-cream-100/85">Полный доступ ко всем функциям LucidLog на 12 месяцев.</p>
+        </div>
+
+        <!-- RF Cards Badge -->
+        <div class="flex items-center justify-center gap-2 py-2 text-xs text-cream-300">
+          <span class="text-gold-400">✓</span>
+          <span>Оплата картами РФ (Мир, Visa, Mastercard, СБП) • Без VPN</span>
+        </div>
+
+        <!-- Demo Unlock for Startup Pitch -->
+        <button type="button" onclick="activateDemoPro()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-gold-600 via-gold-500 to-gold-400 text-night-950 font-bold text-xs tracking-wide shadow-lg shadow-gold-500/20 hover:brightness-105 transition active:scale-[0.98]">
+          ✦ Активировать безлимит (Демо для защиты)
+        </button>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-night-800 border border-gold-500/40 text-xs font-medium text-cream-100 shadow-xl opacity-0 transition-opacity duration-300 whitespace-nowrap">
+      Уведомление
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & STATE
+    // =========================================================================
+    const STORAGE_KEY_DREAMS = 'lucidlog_dreams_v1';
+    const STORAGE_KEY_LIMIT = 'lucidlog_limit_v1';
+    const STORAGE_KEY_PRO = 'lucidlog_pro_v1';
+
+    const MOODS = [
+      { id: 'Спокойствие', icon: '🌙', color: 'from-indigo-400 to-violet-400' },
+      { id: 'Тайна', icon: '✨', color: 'from-gold-500 to-amber-300' },
+      { id: 'Тревога', icon: '🌫️', color: 'from-rose-400 to-orange-300' },
+      { id: 'Вдохновение', icon: '☀️', color: 'from-amber-400 to-yellow-200' },
+      { id: 'Усталость', icon: '🌊', color: 'from-slate-400 to-indigo-300' }
+    ];
+
+    const QUICK_EXAMPLES = [
+      {
+        text: 'Снилось, что иду по стеклянной лестнице над ночным морем и нахожу старый золотой ключ...',
+        mood: 'Тайна'
+      },
+      {
+        text: 'Бежала через густой лес, боялась опоздать на поезд, но потом увидела яркий свет луны и успокоилась...',
+        mood: 'Тревога'
+      },
+      {
+        text: 'Я взлетела над спящим городом, держала в руках зеркало, а внизу шёл тёплый дождь...',
+        mood: 'Вдохновение'
+      }
+    ];
+
+    // 38+ Russian dream symbols with stem matching for accurate inflection recognition
+    const SYMBOL_DICTIONARY = [
+      { name: 'Море', stems: ['мор', 'океан', 'прибо', 'волн'], meaning: 'Глубина эмоций, бессознательные переживания и масштаб внутренних перемен.', archetype: 'Стихия чувств' },
+      { name: 'Лестница', stems: ['лестниц', 'ступен'], meaning: 'Переход на новый жизненный уровень, внутренний рост или поиск опоры.', archetype: 'Восхождение' },
+      { name: 'Стекло', stems: ['стекл', 'хрустал', 'прозрачн'], meaning: 'Хрупкость границ, честность с собой и ясность взгляда на ситуацию.', archetype: 'Ясность' },
+      { name: 'Ключ', stems: ['ключ', 'замок', 'открыв'], meaning: 'Готовность к новому этапу, найденный ответ и доступ к скрытому ресурсу.', archetype: 'Открытие' },
+      { name: 'Лес', stems: ['лес', 'дерев', 'чащ', 'рощ'], meaning: 'Пространство неизвестности, интуитивный поиск своего пути среди забот.', archetype: 'Лабиринт' },
+      { name: 'Поезд', stems: ['поезд', 'вагон', 'вокзал', 'опозд'], meaning: 'Ощущение бега времени, страх упустить важную возможность или перемену.', archetype: 'Ритм жизни' },
+      { name: 'Луна', stems: ['лун', 'месяц', 'полнолун'], meaning: 'Женская интуиция, цикличность энергии и скрытая внутренняя мудрость.', archetype: 'Интуиция' },
+      { name: 'Полёт', stems: ['лет', 'взлет', 'пари', 'крыл'], meaning: 'Стремление к свободе, выход за рамки рутины и взгляд на жизнь сверху.', archetype: 'Свобода' },
+      { name: 'Зеркало', stems: ['зеркал', 'отражен'], meaning: 'Встреча с истинным «Я», переосмысление своей роли и самопринятие.', archetype: 'Отражение' },
+      { name: 'Дождь', stems: ['дожд', 'ливн', 'капл'], meaning: 'Эмоциональное очищение, снятие накопленного напряжения и обновление.', archetype: 'Очищение' },
+      { name: 'Город', stems: ['город', 'улиц', 'здан', 'площад'], meaning: 'Социальная среда, ритм обязанностей и ваше место среди других людей.', archetype: 'Социум' },
+      { name: 'Вода', stems: ['вод', 'рек', 'озер', 'руч'], meaning: 'Поток жизненной энергии, гибкость и потребность в мягком восстановлении.', archetype: 'Поток' },
+      { name: 'Огонь', stems: ['огн', 'плам', 'костер', 'свеч', 'пожар'], meaning: 'Сильный внутренний импульс, трансформация, страсть или выгорание.', archetype: 'Трансформация' },
+      { name: 'Дом', stems: ['дом', 'комнат', 'квартир', 'крыш'], meaning: 'Внутреннее пространство души, чувство безопасности и личные границы.', archetype: 'Опора' },
+      { name: 'Дверь', stems: ['двер', 'порог', 'вход', 'ворот'], meaning: 'Точка выбора, переход между прошлым опытом и новым сценарием.', archetype: 'Порог' },
+      { name: 'Часы', stems: ['час', 'врем', 'минут', 'будильник'], meaning: 'Внутренний дедлайн, усталость от спешки или ожидание важного события.', archetype: 'Время' },
+      { name: 'Дорога', stems: ['дорог', 'троп', 'путь', 'трасс'], meaning: 'Вектор развития, поиск направления и готовность идти дальше.', archetype: 'Путь' },
+      { name: 'Мост', stems: ['мост', 'переправ'], meaning: 'Связь между двумя состояниями, примирение противоположностей.', archetype: 'Переход' },
+      { name: 'Ребёнок', stems: ['ребен', 'ребён', 'малыш', 'дет', 'младен'], meaning: 'Уязвимая часть души, забота, новизна и потребность в бережности к себе.', archetype: 'Нежность' },
+      { name: 'Птица', stems: ['птиц', 'ворон', 'голуб', 'орл', 'чайк'], meaning: 'Весть от подсознания, лёгкость мысли и желание сбросить лишний груз.', archetype: 'Вестник' },
+      { name: 'Кошка', stems: ['кошк', 'кот', 'котен'], meaning: 'Независимость, мягкая сила, телесный комфорт и доверие инстинктам.', archetype: 'Грация' },
+      { name: 'Змея', stems: ['зме', 'уж', 'гадюк'], meaning: 'Глубокое обновление, скрытая мудрость или необходимость сбросить старую кожу.', archetype: 'Обновление' },
+      { name: 'Небо', stems: ['неб', 'облак', 'звезд', 'звёзд'], meaning: 'Масштаб мечтаний, духовная перспектива и поиск высшего смысла.', archetype: 'Горизонт' },
+      { name: 'Горы', stems: ['гор', 'вершин', 'скал'], meaning: 'Преодоление сложного этапа, выносливость и стремление к ясности.', archetype: 'Высота' },
+      { name: 'Цветы', stems: ['цвет', 'роз', 'сад', 'букет'], meaning: 'Расцвет женской энергии, благодарность и тихая радость жизни.', archetype: 'Расцвет' },
+      { name: 'Падение', stems: ['пад', 'упал', 'провал', 'обрыв'], meaning: 'Страх потери контроля, переутомление и сигнал замедлиться.', archetype: 'Отпускание' },
+      { name: 'Погоня', stems: ['беж', 'погон', 'убег', 'преслед'], meaning: 'Попытка избежать сложного разговора или подавленной эмоции.', archetype: 'Тень' },
+      { name: 'Незнакомец', stems: ['незнаком', 'человек', 'силуэт', 'тень'], meaning: 'Нераскрытая черта вашей личности, которая просит внимания.', archetype: 'Архетип Тени' },
+      { name: 'Экзамен', stems: ['экзамен', 'тест', 'оценк', 'школ'], meaning: 'Повышенная требовательность к себе и страх не оправдать ожидания.', archetype: 'Испытание' },
+      { name: 'Золото', stems: ['золот', 'монет', 'сокровищ', 'украшен'], meaning: 'Внутренняя ценность, признание своих заслуг и зрелый ресурс.', archetype: 'Ценность' },
+      { name: 'Свет', stems: ['свет', 'луч', 'сиян', 'солнц', 'рассвет'], meaning: 'Прояснение ситуации, надежда и мягкий выход из внутреннего тумана.', archetype: 'Ясность' },
+      { name: 'Тьма', stems: ['тьм', 'темнот', 'мрак', 'ноч'], meaning: 'Период тишины и созревания идей, когда важно не торопить события.', archetype: 'Тайна' },
+      { name: 'Книга', stems: ['книг', 'страниц', 'письм', 'запис'], meaning: 'Накопленный опыт, желание прочитать знаки судьбы и понять урок.', archetype: 'Знание' },
+      { name: 'Кольцо', stems: ['кольц', 'круг', 'браслет'], meaning: 'Завершённость цикла, верность себе и целостность.', archetype: 'Целостность' },
+      { name: 'Ветер', stems: ['ветр', 'ветер', 'ураган', 'вихр'], meaning: 'Скорые перемены, свежее дыхание и очищение пространства.', archetype: 'Перемена' },
+      { name: 'Собака', stems: ['собак', 'пёс', 'пес', 'щен'], meaning: 'Верность, защита и потребность в надёжной дружеской поддержке.', archetype: 'Защита' }
+    ];
+
+    // Pre-populated demo dreams (including presentation dream)
+    const INITIAL_DEMO_DREAMS = [
+      {
+        id: 'demo-1',
+        dateStr: 'Сегодня',
+        timeStr: '06:42',
+        timestamp: Date.now() - 3600 * 1000 * 3,
+        mood: 'Тайна',
+        text: 'Снилось, что иду по стеклянной лестнице над морем и нахожу старый ключ...',
+        symbols: [
+          { name: 'Стекло', meaning: 'Хрупкость границ, честность с собой и ясность взгляда на ситуацию.', archetype: 'Ясность' },
+          { name: 'Лестница', meaning: 'Переход на новый жизненный уровень, внутренний рост или поиск опоры.', archetype: 'Восхождение' },
+          { name: 'Море', meaning: 'Глубина эмоций, бессознательные переживания и масштаб внутренних перемен.', archetype: 'Стихия чувств' },
+          { name: 'Ключ', meaning: 'Готовность к новому этапу, найденный ответ и доступ к скрытому ресурсу.', archetype: 'Открытие' }
+        ],
+        interpretation: 'Море отражает глубину ваших текущих эмоций, а прозрачная стеклянная лестница говорит о том, что вы уже видите свой следующий шаг, даже если он кажется хрупким. Старый ключ — сильный знак готовности к новому этапу без страха перемен.',
+        memoryNote: 'Это базовая точка вашего дневника. LucidLog запомнил образы «Море» и «Ключ» — при их повторении система покажет развитие этого эмоционального цикла.',
+        advice: 'Сегодня доверьтесь первому спокойному решению: у вас уже есть нужный «ключ», не усложняйте путь.'
+      },
+      {
+        id: 'demo-2',
+        dateStr: 'Вчера',
+        timeStr: '05:18',
+        timestamp: Date.now() - 3600 * 1000 * 27,
+        mood: 'Спокойствие',
+        text: 'Сидела у тихой воды под светом луны, рядом была белая птица, и на душе стало очень легко.',
+        symbols: [
+          { name: 'Вода', meaning: 'Поток жизненной энергии, гибкость и потребность в мягком восстановлении.', archetype: 'Поток' },
+          { name: 'Луна', meaning: 'Женская интуиция, цикличность энергии и скрытая внутренняя мудрость.', archetype: 'Интуиция' },
+          { name: 'Птица', meaning: 'Весть от подсознания, лёгкость мысли и желание сбросить лишний груз.', archetype: 'Вестник' }
+        ],
+        interpretation: 'Сочетание тихой воды и лунного света указывает на фазу глубокого восстановления. Птица рядом подтверждает, что ваша психика мягко отпускает накопившееся напряжение и настраивается на ясный ритм.',
+        memoryNote: 'Состояние «Спокойствие» формирует ваш ресурсный фон. Записывайте сны регулярно, чтобы отслеживать, какие образы возвращают вам внутреннюю опору.',
+        advice: 'Подарите себе 15 минут тишины без экрана в первой половине дня — это закрепит утреннее чувство лёгкости.'
+      }
+    ];
+
+    let dreams = [];
+    let selectedMood = 'Тайна';
+    let diaryMoodFilter = 'Все';
+    let remainingFree = 3;
+    let isProDemo = false;
+    let currentViewingDream = null;
+
+    // Speech API state
+    let recognition = null;
+    let isRecording = false;
+    let baseTextBeforeSpeech = '';
+
+    // =========================================================================
+    // 2. INITIALIZATION & STORAGE
+    // =========================================================================
+    function initApp() {
+      loadState();
+      updateLiveClock();
+      setInterval(updateLiveClock, 30000);
+      renderMoodChips();
+      renderDiaryMoodFilters();
+      updateTariffBadge();
+      renderDiary();
+      renderAnalytics();
+      initSpeechRecognition();
+
+      const dreamInput = document.getElementById('dreamInput');
+      dreamInput.addEventListener('input', updateCharCount);
+      updateCharCount();
+    }
+
+    function loadState() {
+      try {
+        const savedDreams = localStorage.getItem(STORAGE_KEY_DREAMS);
+        if (savedDreams) {
+          dreams = JSON.parse(savedDreams);
+        } else {
+          dreams = [...INITIAL_DEMO_DREAMS];
+          localStorage.setItem(STORAGE_KEY_DREAMS, JSON.stringify(dreams));
+        }
+
+        const savedLimit = localStorage.getItem(STORAGE_KEY_LIMIT);
+        remainingFree = savedLimit !== null ? parseInt(savedLimit, 10) : 3;
+
+        isProDemo = localStorage.getItem(STORAGE_KEY_PRO) === 'true';
+      } catch (e) {
+        dreams = [...INITIAL_DEMO_DREAMS];
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DREAMS, JSON.stringify(dreams));
+        localStorage.setItem(STORAGE_KEY_LIMIT, String(remainingFree));
+        localStorage.setItem(STORAGE_KEY_PRO, String(isProDemo));
+      } catch (e) {
+        // Ignore storage quota errors in private mode
+      }
+    }
+
+    function updateLiveClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('liveTimeSubtitle').textContent = `Граница ночи и утренней ясности • ${hh}:${mm}`;
+    }
+
+    function updateCharCount() {
+      const len = document.getElementById('dreamInput').value.trim().length;
+      document.getElementById('charCount').textContent = `${len} символов`;
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION & UI HELPERS
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-gold-400', isActive);
+        btn.classList.toggle('text-cream-300', !isActive);
+      });
+
+      if (tabName === 'diary') renderDiary();
+      if (tabName === 'analytics') renderAnalytics();
+    }
+
+    function renderMoodChips() {
+      const container = document.getElementById('moodChips');
+      container.innerHTML = MOODS.map(m => {
+        const active = m.id === selectedMood;
+        return `
+          <button type="button" onclick="selectMood('${m.id}')" class="px-3 py-1.5 rounded-full text-xs font-medium transition active:scale-95 ${
+            active
+              ? 'bg-gold-500/20 border border-gold-400 text-gold-400'
+              : 'bg-night-800/80 border border-white/10 text-cream-300 hover:text-cream-100'
+          }">
+            ${m.icon} ${m.id}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectMood(moodId) {
+      selectedMood = moodId;
+      renderMoodChips();
+    }
+
+    function fillExample(idx) {
+      const ex = QUICK_EXAMPLES[idx];
+      if (!ex) return;
+      document.getElementById('dreamInput').value = ex.text;
+      selectMood(ex.mood);
+      updateCharCount();
+      showToast('Пример сна подставлен');
+    }
+
+    function clearDreamInput() {
+      document.getElementById('dreamInput').value = '';
+      updateCharCount();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.style.opacity = '0';
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 4. WEB SPEECH API (RUSSIAN VOICE INPUT + SAFE FALLBACK)
+    // =========================================================================
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        return;
+      }
+      try {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'ru-RU';
+        recognition.interimResults = true;
+        recognition.continuous = true;
+
+        recognition.onstart = () => {
+          isRecording = true;
+          setRecordingUI(true);
+          document.getElementById('speechStatus').textContent = 'Слушаю вас... говорите спокойно';
+        };
+
+        recognition.onresult = (event) => {
+          let transcript = '';
+          for (let i = 0; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+          }
+          const prefix = baseTextBeforeSpeech ? baseTextBeforeSpeech + ' ' : '';
+          document.getElementById('dreamInput').value = (prefix + transcript).trim();
+          updateCharCount();
+        };
+
+        recognition.onerror = (event) => {
+          isRecording = false;
+          setRecordingUI(false);
+          if (event.error === 'not-allowed') {
+            document.getElementById('speechStatus').textContent = 'Нет доступа к микрофону — введите сон текстом ниже';
+          } else {
+            document.getElementById('speechStatus').textContent = 'Голосовой ввод приостановлен — можно дописать текстом';
+          }
+        };
+
+        recognition.onend = () => {
+          isRecording = false;
+          setRecordingUI(false);
+          const status = document.getElementById('speechStatus');
+          if (status.textContent.startsWith('Слушаю')) {
+            status.textContent = 'Запись завершена. Можно отредактировать текст или расшифровать.';
+          }
+        };
+      } catch (e) {
+        recognition = null;
+      }
+    }
+
+    function toggleRecording() {
+      if (!recognition) {
+        document.getElementById('speechStatus').textContent = 'Браузер не поддерживает голосовой ввод — введите текст сна ниже';
+        document.getElementById('dreamInput').focus();
+        showToast('Используйте текстовый ввод или быстрый пример');
+        return;
+      }
+
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        baseTextBeforeSpeech = document.getElementById('dreamInput').value.trim();
+        try {
+          recognition.start();
+        } catch (e) {
+          document.getElementById('speechStatus').textContent = 'Введите текст сна вручную или выберите пример ниже';
+        }
+      }
+    }
+
+    function setRecordingUI(active) {
+      const btn = document.getElementById('recordBtn');
+      const mic = document.getElementById('micIcon');
+      const stop = document.getElementById('stopIcon');
+      const label = document.getElementById('recordBtnLabel');
+      const wave = document.getElementById('soundWave');
+      const r1 = document.getElementById('recRipple1');
+      const r2 = document.getElementById('recRipple2');
+
+      if (active) {
+        btn.classList.remove('btn-moon-idle');
+        mic.classList.add('hidden');
+        stop.classList.remove('hidden');
+        label.textContent = 'Стоп';
+        wave.classList.remove('hidden');
+        wave.classList.add('flex');
+        r1.classList.remove('hidden');
+        r2.classList.remove('hidden');
+      } else {
+        btn.classList.add('btn-moon-idle');
+        mic.classList.remove('hidden');
+        stop.classList.add('hidden');
+        label.textContent = 'Говорить';
+        wave.classList.add('hidden');
+        wave.classList.remove('flex');
+        r1.classList.add('hidden');
+        r2.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 5. LOCAL AI ENGINE & CONTEXTUAL MEMORY
+    // =========================================================================
+    function startDreamAnalysis() {
+      const text = document.getElementById('dreamInput').value.trim();
+      if (text.length < 5) {
+        showToast('Расскажите или введите хотя бы пару слов о сне');
+        document.getElementById('dreamInput').focus();
+        return;
+      }
+
+      if (isRecording && recognition) {
+        recognition.stop();
+      }
+
+      // Check Freemium limit
+      if (!isProDemo && remainingFree <= 0) {
+        openTariffModal();
+        showToast('Бесплатные 3 разбора исчерпаны');
+        return;
+      }
+
+      runProcessingAnimation(() => {
+        const entry = analyzeDreamLocally(text, selectedMood);
+        dreams.unshift(entry);
+
+        if (!isProDemo) {
+          remainingFree = Math.max(0, remainingFree - 1);
+        }
+
+        saveState();
+        updateTariffBadge();
+        renderDiary();
+        renderAnalytics();
+
+        document.getElementById('dreamInput').value = '';
+        updateCharCount();
+        openResultModal(entry);
+      });
+    }
+
+    function runProcessingAnimation(onDone) {
+      const overlay = document.getElementById('processingOverlay');
+      const steps = ['procStep1', 'procStep2', 'procStep3', 'procStep4'].map(id => document.getElementById(id));
+
+      steps.forEach(s => {
+        s.classList.add('opacity-40');
+        s.classList.remove('border-gold-500/50', 'bg-night-800/90');
+      });
+
+      overlay.classList.remove('hidden');
+
+      steps.forEach((stepEl, i) => {
+        setTimeout(() => {
+          stepEl.classList.remove('opacity-40');
+          stepEl.classList.add('border-gold-500/50', 'bg-night-800/90');
+        }, i * 420 + 80);
+      });
+
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        onDone();
+      }, 1850);
+    }
+
+    function analyzeDreamLocally(text, mood) {
+      const lower = text.toLowerCase();
+      const matched = [];
+
+      // Match symbols by Russian word stems
+      for (const item of SYMBOL_DICTIONARY) {
+        const found = item.stems.some(stem => lower.includes(stem));
+        if (found) {
+          matched.push({
+            name: item.name,
+            meaning: item.meaning,
+            archetype: item.archetype
+          });
+        }
+      }
+
+      // Limit to top 5 symbols for clean card
+      const symbols = matched.slice(0, 5);
+
+      // Build personal interpretation
+      let interpretation = '';
+      if (symbols.length >= 2) {
+        interpretation = `В вашем сне соединились образы «${symbols[0].name}» и «${symbols[1].name}». ${symbols[0].meaning} В сочетании с символом «${symbols[1].name}» это указывает на важный внутренний переход: подсознание мягко помогает вам переосмыслить текущие задачи через состояние «${mood}».`;
+      } else if (symbols.length === 1) {
+        interpretation = `Центральный символ вашего сна — «${symbols[0].name}» (архетип: ${symbols[0].archetype}). ${symbols[0].meaning} На фоне утреннего состояния «${mood}» этот образ выступает точкой фокуса, на которую стоит обратить бережное внимание.`;
+      } else {
+        interpretation = `Ваш сон не опирается на шаблонные знаки — он работает через чистое эмоциональное состояние «${mood}» и архетип внутреннего перехода. Подсознание перерабатывает впечатления последних дней, освобождая пространство для утренней ясности.`;
+      }
+
+      // Contextual Memory: compare with past dreams in localStorage
+      const symbolCounts = {};
+      let sameMoodCount = 0;
+
+      dreams.forEach(d => {
+        if (d.mood === mood) sameMoodCount++;
+        (d.symbols || []).forEach(s => {
+          symbolCounts[s.name] = (symbolCounts[s.name] || 0) + 1;
+        });
+      });
+
+      const recurring = symbols.filter(s => symbolCounts[s.name] > 0);
+      let memoryNote = '';
+
+      if (recurring.length > 0) {
+        const topRec = recurring[0];
+        const totalTimes = symbolCounts[topRec.name] + 1;
+        memoryNote = `Образ «${topRec.name}» уже встречался в вашем дневнике — теперь это ${totalTimes}-е появление. Повторение этого архетипа говорит о незавершённом эмоциональном цикле: подсознание мягко возвращает вас к теме «${topRec.archetype}», пока вы не примете спокойное решение.`;
+      } else if (sameMoodCount > 0) {
+        memoryNote = `Состояние «${mood}» повторяется в вашем дневнике уже ${sameMoodCount + 1}-й раз. Вы находитесь в устойчивой эмоциональной фазе — дневник фиксирует эту динамику в разделе «Аналитика».`;
+      } else {
+        memoryNote = `Новые образы добавлены в вашу личную память LucidLog (всего снов: ${dreams.length + 1}). При повторении этих символов в будущих снах система автоматически подсветит связь.`;
+      }
+
+      // Gentle advice for the day
+      const adviceMap = {
+        'Спокойствие': 'Сохраните этот ровный ритм: не берите на себя лишние срочные задачи до полудня.',
+        'Тайна': 'Прислушайтесь сегодня к случайным совпадениям и интуитивным паузам — ответ уже рядом.',
+        'Тревога': 'Сделайте три глубоких выдоха и выпишите на лист только одно главное дело на сегодня — тревога отступит.',
+        'Вдохновение': 'Зафиксируйте первую творческую идею, которая придёт утром: сейчас ваш ресурс на подъёме.',
+        'Усталость': 'Сон сигнализирует о потребности в бережности. Позвольте себе короткий отдых без чувства вины.'
+      };
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const dateStr = now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+
+      return {
+        id: 'dream-' + Date.now(),
+        dateStr,
+        timeStr,
+        timestamp: Date.now(),
+        mood,
+        text,
+        symbols: symbols.length ? symbols : [{ name: 'Переход', meaning: 'Тонкая настройка внутреннего состояния между сном и явью.', archetype: 'Внутренний сдвиг' }],
+        interpretation,
+        memoryNote,
+        advice: adviceMap[mood] || adviceMap['Тайна']
+      };
+    }
+
+    // =========================================================================
+    // 6. RESULT MODAL ("КАРТОЧКА СМЫСЛОВ")
+    // =========================================================================
+    function openResultModal(dream) {
+      currentViewingDream = dream;
+      document.getElementById('resDateTime').textContent = `${dream.dateStr} • ${dream.timeStr}`;
+
+      const moodObj = MOODS.find(m => m.id === dream.mood) || MOODS[1];
+      const symbolsHtml = (dream.symbols || []).map(s => `
+        <div class="p-3 rounded-xl bg-night-900/80 border border-gold-500/20">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-gold-400">✦ ${escapeHtml(s.name)}</span>
+            <span class="text-[10px] text-cream-300/80">${escapeHtml(s.archetype)}</span>
+          </div>
+          <p class="text-xs text-cream-100/85 leading-relaxed">${escapeHtml(s.meaning)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('resultBody').innerHTML = `
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] uppercase tracking-wider text-cream-300">Запись сна</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] bg-night-800 border border-white/10 text-cream-100">${moodObj.icon} ${escapeHtml(dream.mood)}</span>
+          </div>
+          <p class="font-serif italic text-base text-cream-100 leading-relaxed">«${escapeHtml(dream.text)}»</p>
+        </div>
+
+        <div>
+          <h4 class="font-serif text-lg font-semibold text-cream-100 mb-2">Найденные символы</h4>
+          <div class="space-y-2">${symbolsHtml}</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <h4 class="font-serif text-lg font-semibold text-gold-400 mb-1.5">Персональный разбор</h4>
+          <p class="text-xs text-cream-100/90 leading-relaxed">${escapeHtml(dream.interpretation)}</p>
+        </div>
+
+        <div class="gold-border-card rounded-2xl p-4">
+          <div class="flex items-center gap-1.5 mb-1.5">
+            <span class="text-gold-400 text-xs">◈</span>
+            <h4 class="font-serif text-lg font-semibold text-gold-400">Контекстная память</h4>
+          </div>
+          <p class="text-xs text-cream-100/90 leading-relaxed">${escapeHtml(dream.memoryNote)}</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 border-l-2 border-l-gold-500">
+          <p class="text-[10px] uppercase tracking-wider text-gold-400 mb-1">Опора на день</p>
+          <p class="text-xs text-cream-100/90 leading-relaxed">${escapeHtml(dream.advice)}</p>
+        </div>
+      `;
+
+      document.getElementById('resultModal').classList.remove('hidden');
+    }
+
+    function closeResultModal() {
+      document.getElementById('resultModal').classList.add('hidden');
+    }
+
+    function goToDiaryFromResult() {
+      closeResultModal();
+      switchTab('diary');
+    }
+
+    function copyCurrentResult() {
+      if (!currentViewingDream) return;
+      const d = currentViewingDream;
+      const symText = (d.symbols || []).map(s => `• ${s.name}: ${s.meaning}`).join('\n');
+      const fullText = `LucidLog — Разбор сна (${d.dateStr}, ${d.timeStr})\nСостояние: ${d.mood}\n\nСон: «${d.text}»\n\nСимволы:\n${symText}\n\nПерсональный разбор:\n${d.interpretation}\n\nКонтекстная память:\n${d.memoryNote}\n\nОпора на день:\n${d.advice}`;
+
+      const temp = document.createElement('textarea');
+      temp.value = fullText;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('Разбор скопирован в буфер обмена');
+      } catch (e) {
+        showToast('Не удалось скопировать текст');
+      }
+      document.body.removeChild(temp);
+    }
+
+    // =========================================================================
+    // 7. DIARY TAB (ARCHIVE, SEARCH, FILTER, DELETE)
+    // =========================================================================
+    function renderDiaryMoodFilters() {
+      const container = document.getElementById('diaryMoodFilter');
+      const items = ['Все', ...MOODS.map(m => m.id)];
+      container.innerHTML = items.map(id => {
+        const active = id === diaryMoodFilter;
+        return `
+          <button type="button" onclick="setDiaryMoodFilter('${id}')" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-medium transition ${
+            active
+              ? 'bg-gold-500 text-night-950 font-bold'
+              : 'bg-night-800/80 border border-white/10 text-cream-300 hover:text-cream-100'
+          }">
+            ${id}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setDiaryMoodFilter(mood) {
+      diaryMoodFilter = mood;
+      renderDiaryMoodFilters();
+      renderDiary();
+    }
+
+    function renderDiary() {
+      const query = (document.getElementById('diarySearchInput').value || '').trim().toLowerCase();
+      const filtered = dreams.filter(d => {
+        const moodOk = diaryMoodFilter === 'Все' || d.mood === diaryMoodFilter;
+        const textOk = !query ||
+          d.text.toLowerCase().includes(query) ||
+          (d.symbols || []).some(s => s.name.toLowerCase().includes(query));
+        return moodOk && textOk;
+      });
+
+      document.getElementById('diaryCountBadge').textContent = `${filtered.length} из ${dreams.length}`;
+      const list = document.getElementById('diaryList');
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 text-center">
+            <p class="text-sm text-cream-300">Записей по этому фильтру пока нет.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = filtered.map(d => {
+        const moodObj = MOODS.find(m => m.id === d.mood) || MOODS[1];
+        const tags = (d.symbols || []).slice(0, 3).map(s =>
+          `<span class="px-2 py-0.5 rounded-full text-[10px] bg-gold-500/15 border border-gold-500/30 text-gold-400">${escapeHtml(s.name)}</span>`
+        ).join('');
+
+        return `
+          <article class="glass-card rounded-2xl p-4 hover:border-gold-500/35 transition cursor-pointer" onclick="openDreamById('${d.id}')">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] text-cream-300">${escapeHtml(d.dateStr)} • ${escapeHtml(d.timeStr)}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] text-cream-100/90">${moodObj.icon} ${escapeHtml(d.mood)}</span>
+                <button type="button" onclick="deleteDream(event, '${d.id}')" title="Удалить запись" class="text-cream-300/60 hover:text-rose-400 text-xs px-1 transition">✕</button>
+              </div>
+            </div>
+            <p class="text-xs text-cream-100/90 leading-relaxed line-clamp-2 mb-3">«${escapeHtml(d.text)}»</p>
+            <div class="flex flex-wrap gap-1.5">${tags}</div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openDreamById(id) {
+      const found = dreams.find(d => d.id === id);
+      if (found) openResultModal(found);
+    }
+
+    function deleteDream(event, id) {
+      event.stopPropagation();
+      dreams = dreams.filter(d => d.id !== id);
+      saveState();
+      renderDiary();
+      renderAnalytics();
+      showToast('Запись удалена из дневника');
+    }
+
+    // =========================================================================
+    // 8. ANALYTICS TAB (EMOTIONAL CYCLES)
+    // =========================================================================
+    function renderAnalytics() {
+      const total = dreams.length;
+      document.getElementById('statTotalDreams').textContent = String(total);
+
+      const moodCounts = {};
+      const symbolCounts = {};
+
+      dreams.forEach(d => {
+        moodCounts[d.mood] = (moodCounts[d.mood] || 0) + 1;
+        (d.symbols || []).forEach(s => {
+          symbolCounts[s.name] = (symbolCounts[s.name] || 0) + 1;
+        });
+      });
+
+      const sortedMoods = Object.entries(moodCounts).sort((a, b) => b[1] - a[1]);
+      const sortedSymbols = Object.entries(symbolCounts).sort((a, b) => b[1] - a[1]);
+
+      document.getElementById('statTopMood').textContent = sortedMoods.length ? sortedMoods[0][0] : '—';
+      document.getElementById('statTopSymbol').textContent = sortedSymbols.length ? sortedSymbols[0][0] : '—';
+
+      // Mood bars
+      const barsEl = document.getElementById('moodBarsContainer');
+      if (total === 0) {
+        barsEl.innerHTML = '<p class="text-xs text-cream-300">Нет данных для построения графика.</p>';
+      } else {
+        barsEl.innerHTML = MOODS.map(m => {
+          const count = moodCounts[m.id] || 0;
+          const pct = Math.round((count / total) * 100);
+          return `
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-cream-100/90">${m.icon} ${m.id}</span>
+                <span class="text-cream-300">${pct}% (${count})</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-night-950 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r ${m.color} transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Symbols cloud
+      const cloudEl = document.getElementById('symbolsCloud');
+      if (sortedSymbols.length === 0) {
+        cloudEl.innerHTML = '<p class="text-xs text-cream-300">Символы появятся после первого разбора.</p>';
+      } else {
+        cloudEl.innerHTML = sortedSymbols.slice(0, 12).map(([name, count]) => `
+          <span class="px-3 py-1 rounded-full text-xs bg-night-800 border border-gold-500/30 text-gold-400">
+            ${escapeHtml(name)} <span class="text-cream-300 ml-1">×${count}</span>
+          </span>
+        `).join('');
+      }
+
+      // Cycle Summary
+      const summaryEl = document.getElementById('cycleSummaryText');
+      if (total === 0) {
+        summaryEl.textContent = 'Запишите хотя бы один сон, чтобы увидеть динамику ваших символов и эмоций.';
+      } else {
+        const topM = sortedMoods[0][0];
+        const topS = sortedSymbols.length ? sortedSymbols[0][0] : 'Переход';
+        summaryEl.textContent = `За последние записи (${total} снов) вашим ведущим эмоциональным фоном остаётся «${topM}», а ключевым повторяющимся образом выступает «${topS}». Подсознание формирует устойчивый цикл саморефлексии — регулярная голосовая фиксация помогает мягко снижать утреннюю перегрузку.`;
+      }
+    }
+
+    // =========================================================================
+    // 9. FREEMIUM TARIFFS & DEMO UNLOCK
+    // =========================================================================
+    function updateTariffBadge() {
+      const badgeText = document.getElementById('tariffBadgeText');
+      if (isProDemo) {
+        badgeText.textContent = 'PRO Демо';
+      } else {
+        const word = remainingFree === 1 ? 'разбор' : (remainingFree >= 2 && remainingFree <= 4 ? 'разбора' : 'разборов');
+        badgeText.textContent = `${remainingFree} ${word}`;
+      }
+    }
+
+    function openTariffModal() {
+      document.getElementById('tariffModal').classList.remove('hidden');
+    }
+
+    function closeTariffModal() {
+      document.getElementById('tariffModal').classList.add('hidden');
+    }
+
+    function activateDemoPro() {
+      isProDemo = true;
+      saveState();
+      updateTariffBadge();
+      closeTariffModal();
+      showToast('PRO-безлимит активирован для защиты!');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
